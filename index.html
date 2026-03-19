@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>App SOS Emocional</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Configuración de Tailwind para Colores y Fuentes -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          animation: {
+            'fade-in': 'fadeIn 0.5s ease-out forwards',
+            'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+            'slide-up': 'slideUp 0.4s ease-out forwards',
+          },
+          keyframes: {
+            fadeIn: {
+              '0%': { opacity: '0' },
+              '100%': { opacity: '1' },
+            },
+            slideUp: {
+              '0%': { opacity: '0', transform: 'translateY(10px)' },
+              '100%': { opacity: '1', transform: 'translateY(0)' },
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Importmap para React y Lucide -->
+  <script type="importmap">
+    {
+      "imports": {
+        "react": "https://esm.sh/react@18.2.0",
+        "react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
+        "lucide-react": "https://esm.sh/lucide-react@0.292.0?deps=react@18.2.0"
+      }
+    }
+  </script>
+
+  <!-- Babel para compilar JSX en el navegador -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="bg-transparent p-2 md:p-6 font-sans antialiased text-slate-900">
+  
+  <!-- Contenedor Raíz -->
+  <div id="root"></div>
+
+  <!-- Código React -->
+  <script type="text/babel" data-type="module">
+    import React, { useState, useEffect } from 'react';
+    import { createRoot } from 'react-dom/client';
+    import { AlertTriangle, ShieldCheck, HeartCrack, ArrowRight, Check, RotateCcw, Activity, AlertCircle } from 'lucide-react';
+
+    // --- BASE DE DATOS ESTRATÉGICA ---
+    
+    // 20 Preguntas de Alto Impacto Psicológico
+    const allQuestions = [
+      {
+        title: "Sé honesta: ¿Qué va a pasar de verdad si cedes a este impulso ahora?",
+        options: [
+          { text: "Tendré un alivio de 5 minutos, seguido de días de ansiedad, arrepentimiento y volver a empezar de cero.", isCorrect: true },
+          { text: "Él/Ella se dará cuenta de mi valor y todo se resolverá mágicamente.", isCorrect: false }
+        ]
+      },
+      {
+        title: "Ese deseo loco y urgente que sientes ahora en el pecho es...",
+        options: [
+          { text: "Una señal oculta del universo de que nacimos el uno para el otro.", isCorrect: false },
+          { text: "Un síntoma de abstinencia cerebral causado por un desencadenante pasajero.", isCorrect: true }
+        ]
+      },
+      {
+        title: "¿Quién es la única persona a la que tienes el deber moral de proteger y acoger en este preciso momento?",
+        options: [
+          { text: "La persona que eligió irse y vivir sin mí.", isCorrect: false },
+          { text: "Mi propia paz, salud mental y dignidad.", isCorrect: true }
+        ]
+      },
+      {
+        title: "Si miras sus redes sociales ahora, ¿qué vas a encontrar?",
+        options: [
+          { text: "La respuesta que me falta para finalmente estar en paz y seguir adelante.", isCorrect: false },
+          { text: "Solo dolor, falsas interpretaciones y material para arruinar mi día.", isCorrect: true }
+        ]
+      },
+      {
+        title: "¿Qué significa su silencio o ausencia en este preciso momento?",
+        options: [
+          { text: "Que ha tomado la decisión de alejarse, y debo respetarme a mí misma.", isCorrect: true },
+          { text: "Que está jugando conmigo, esperando que vaya detrás a mendigar atención.", isCorrect: false }
+        ]
+      },
+      {
+        title: "¿Recuerdas cuando enviaste un mensaje y recibiste una respuesta fría? ¿Cómo te sentiste?",
+        options: [
+          { text: "Amada, respetada y con la certeza de que había esperanza.", isCorrect: false },
+          { text: "Como una basura. Me arrepentí al instante y me sentí humillada.", isCorrect: true }
+        ]
+      },
+      {
+        title: "Responde rápido: ¿Extrañas a la persona REAL o a la versión que inventaste?",
+        options: [
+          { text: "A la persona real, con todos los defectos y actitudes que me lastimaron.", isCorrect: false },
+          { text: "A la versión editada y perfecta que solo existe en mi cabeza.", isCorrect: true }
+        ]
+      },
+      {
+        title: "¿Tu valor como mujer/persona disminuye porque esta relación terminó?",
+        options: [
+          { text: "Sí, parece que perdí a mi otra mitad y fracasé.", isCorrect: false },
+          { text: "No. Mi valor está intacto y no depende de quien no supo valorarme.", isCorrect: true }
+        ]
+      },
+      {
+        title: "¿Qué intenta convencerte de hacer la ansiedad en este momento?",
+        options: [
+          { text: "Tirar mi progreso a la basura por migajas de atención temporal.", isCorrect: true },
+          { text: "Luchar por el amor verdadero que vale cualquier sacrificio.", isCorrect: false }
+        ]
+      },
+      {
+        title: "¿Por qué romantizas el pasado cuando sientes carencia o soledad?",
+        options: [
+          { text: "Porque mi cerebro quiere 'dopamina' rápida, así que borra los malos recuerdos.", isCorrect: true },
+          { text: "Porque en el fondo no había problemas, éramos perfectos juntos.", isCorrect: false }
+        ]
+      },
+      {
+        title: "¿Qué pasaría si invirtieras la energía de 'espiar sus redes' en tu propio cuidado?",
+        options: [
+          { text: "Me curaría más rápido, recuperaría mi brillo y mi independencia.", isCorrect: true },
+          { text: "Nada, porque solo su validación puede hacerme feliz ahora.", isCorrect: false }
+        ]
+      },
+      {
+        title: "¿Recuerdas el motivo (o los motivos) reales que causaron la ruptura?",
+        options: [
+          { text: "No, fue solo un malentendido tonto que el tiempo borra.", isCorrect: false },
+          { text: "Sí. Hubo desgaste, fricciones o faltas de respeto que ya no puedo ignorar.", isCorrect: true }
+        ]
+      },
+      {
+        title: "¿Enviar un simple 'hola, perdido/a' ahora cambiará su decisión o su carácter?",
+        options: [
+          { text: "No. Solo me pondrá en una posición de necesidad y dependencia.", isCorrect: true },
+          { text: "Sí, le hará darse cuenta de cuánto le hago falta y cambiará todo.", isCorrect: false }
+        ]
+      },
+      {
+        title: "¿Cómo quieres sentirte al despertar mañana por la mañana?",
+        options: [
+          { text: "Con una resaca moral terrible por haberme humillado de madrugada.", isCorrect: false },
+          { text: "Orgullosa de mí misma por haber sido fuerte y mantenido mi paz.", isCorrect: true }
+        ]
+      },
+      {
+        title: "Completa la frase: 'Merezco relacionarme con alguien que...'",
+        options: [
+          { text: "Tenga que convencer todos los días para quedarse conmigo y amarme.", isCorrect: false },
+          { text: "Tenga la absoluta certeza de que me quiere en su vida, sin juegos.", isCorrect: true }
+        ]
+      },
+      {
+        title: "¿Qué te está gritando ahora mismo tu intuición (esa vocecita racional en el fondo)?",
+        options: [
+          { text: "Para ya. Guarda el celular. Sabes que esto va a doler.", isCorrect: true },
+          { text: "Ve, inténtalo solo una vez más, ¿qué tienes que perder?", isCorrect: false }
+        ]
+      },
+      {
+        title: "¿Volver al lugar/persona que te rompió te va a arreglar?",
+        options: [
+          { text: "No, intentar encontrar la cura en el veneno solo profundizará la herida.", isCorrect: true },
+          { text: "Sí, es la única forma de que se pase este dolor insoportable.", isCorrect: false }
+        ]
+      },
+      {
+        title: "¿Cuánto tiempo de progreso y esfuerzo tiras a la basura si cedes a este desencadenante ahora?",
+        options: [
+          { text: "Días y noches difíciles de superación tirados directamente por la borda.", isCorrect: true },
+          { text: "Ningún progreso, es solo una recaída leve que no afecta en nada.", isCorrect: false }
+        ]
+      },
+      {
+        title: "¿Qué papel quieres asumir a partir de hoy?",
+        options: [
+          { text: "El de actriz secundaria que se queda en la oscuridad esperando las migajas de atención del otro.", isCorrect: false },
+          { text: "El de protagonista, que es dueña de sus propias elecciones y emociones.", isCorrect: true }
+        ]
+      },
+      {
+        title: "Si tu mejor amiga estuviera exactamente en tu situación ahora mismo, ¿qué le dirías?",
+        options: [
+          { text: "'Amiga, sé fuerte. No le escribas, eres mucho mejor que eso'.", isCorrect: true },
+          { text: "'Amiga, ve detrás de él/ella, humíllate un poquito más por su amor'.", isCorrect: false }
+        ]
+      }
+    ];
+
+    // Banco de Pasos Inmediatos categorizado por Nivel de Riesgo
+    const nextStepsByRisk = {
+      verde: [
+        "Bebe un vaso grande de agua, bloquea la pantalla del celular por 15 minutos y ve a hacer otra actividad manual.",
+        "Ve a la cocina, prepárate un té o un café y mira 1 episodio de una serie de comedia ligera.",
+        "Levántate, haz un estiramiento rápido de 2 minutos y organiza algo pequeño en tu habitación."
+      ],
+      amarillo: [
+        "Llama a una amiga de confianza y habla durante 10 minutos sobre cualquier tema que NO sea tu ex.",
+        "Ponte los auriculares, dale al play a tu música más animada (¡nada triste!) y ve a darte un baño largo.",
+        "Coge papel y un bolígrafo. Escribe todo lo que le querías decir. Después, rompe el papel y tíralo a la basura."
+      ],
+      rojo: [
+        "ALERTA MÁXIMA: Tu cerebro está intentando sabotearte. Deja el celular en otra habitación de la casa AHORA. Ve frente al espejo y lávate la cara con agua fría.",
+        "Apaga el internet del celular por los próximos 30 minutos y sal de casa a dar una caminata rápida para romper este ciclo.",
+        "Bloquea la pantalla. Abraza una almohada con fuerza y haz 10 respiraciones profundas. No tomes ninguna decisión hasta que tu corazón se calme."
+      ]
+    };
+
+    // Función utilitaria para mezclar arrays (Fisher-Yates)
+    const shuffleArray = (array) => {
+      const arr = [...array];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    };
+
+    function App() {
+      // Estados de la App
+      const [step, setStep] = useState('home'); // 'home' -> 'breathing' -> 'protocol' -> 'success'
+      const [streak, setStreak] = useState(0);
+      const [breathingTime, setBreathingTime] = useState(5);
+      
+      // Estados Dinámicos de la Sesión Actual
+      const [sessionQuestions, setSessionQuestions] = useState([]);
+      const [sessionNextStep, setSessionNextStep] = useState('');
+      const [currentQuestion, setCurrentQuestion] = useState(0);
+      const [showError, setShowError] = useState(false);
+      
+      // Estados del Diagnóstico
+      const [sessionErrors, setSessionErrors] = useState(0);
+      const [diagnosticLevel, setDiagnosticLevel] = useState('verde');
+
+      // Cargar Racha (Streak) del LocalStorage
+      useEffect(() => {
+        const savedStreak = localStorage.getItem('@desatar:recaidas_evitadas');
+        if (savedStreak) {
+          setStreak(parseInt(savedStreak, 10));
+        }
+      }, []);
+
+      // Lógica de Respiración (Timer)
+      useEffect(() => {
+        let timer;
+        if (step === 'breathing' && breathingTime > 0) {
+          timer = setTimeout(() => setBreathingTime(prev => prev - 1), 1000);
+        } else if (step === 'breathing' && breathingTime === 0) {
+          setStep('protocol');
+        }
+        return () => clearTimeout(timer);
+      }, [step, breathingTime]);
+
+      const startProtocol = () => {
+        // Prepara una sesión única: 5 preguntas aleatorias
+        const shuffledQuestions = shuffleArray(allQuestions);
+        setSessionQuestions(shuffledQuestions.slice(0, 5));
+        
+        // Resetea los errores de la sesión
+        setSessionErrors(0);
+
+        // Inicia la cadena
+        setStep('breathing');
+        setBreathingTime(5); // 5 segundos de interrupción
+        setCurrentQuestion(0);
+        setShowError(false);
+      };
+
+      const handleAnswer = (isCorrect) => {
+        if (!isCorrect) {
+          setShowError(true);
+          setSessionErrors(prev => prev + 1); // Registra un error para el diagnóstico
+          setTimeout(() => setShowError(false), 2500);
+          return;
+        }
+
+        if (currentQuestion < sessionQuestions.length - 1) {
+          setCurrentQuestion(prev => prev + 1);
+        } else {
+          // ¡Finalizó con éxito las 5 preguntas! Evaluar el Diagnóstico.
+          let risk = 'verde';
+          if (sessionErrors >= 3) risk = 'rojo';
+          else if (sessionErrors >= 1) risk = 'amarillo';
+          
+          setDiagnosticLevel(risk);
+          
+          // Selecciona el paso inmediato de acuerdo al riesgo
+          const riskSteps = nextStepsByRisk[risk];
+          const randomStep = riskSteps[Math.floor(Math.random() * riskSteps.length)];
+          setSessionNextStep(randomStep);
+
+          const newStreak = streak + 1;
+          setStreak(newStreak);
+          localStorage.setItem('@desatar:recaidas_evitadas', newStreak.toString());
+          setStep('success');
+        }
+      };
+
+      const resetApp = () => {
+        setStep('home');
+      };
+
+      return (
+        <div className="max-w-md w-full mx-auto bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden h-auto transition-all duration-500">
+          
+          {/* CABECERA SIMPLE */}
+          <div className="bg-slate-50 border-b border-slate-100 px-6 py-4 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="w-5 h-5 text-indigo-600" />
+              <h1 className="font-semibold text-slate-800 text-sm tracking-wide uppercase">App SOS Emocional</h1>
+            </div>
+            {streak > 0 && (
+              <div className="flex items-center gap-1.5 bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full text-xs font-medium border border-emerald-100 animate-fade-in">
+                <Activity className="w-3.5 h-3.5" />
+                {streak} {streak === 1 ? 'Recaída Evitada' : 'Recaídas Evitadas'}
+              </div>
+            )}
+          </div>
+
+          <div className="p-6 md:p-8 relative min-h-[320px] flex flex-col justify-center">
+            
+            {/* PANTALLA 1: INICIO (Desencadenante) */}
+            {step === 'home' && (
+              <div className="flex flex-col items-center text-center animate-fade-in">
+                <div className="w-20 h-20 bg-rose-50 rounded-full flex items-center justify-center mb-6">
+                  <AlertTriangle className="w-10 h-10 text-rose-500" />
+                </div>
+                <h2 className="text-2xl font-bold text-slate-900 mb-2">¿Sientes el impulso?</h2>
+                <p className="text-slate-500 mb-8 leading-relaxed">
+                  No tomes ninguna actitud permanente basada en una emoción temporal. Antes de hacer cualquier cosa, inicia el protocolo.
+                </p>
+                
+                <button 
+                  onClick={startProtocol}
+                  className="w-full bg-indigo-600 text-white font-semibold py-4 px-6 rounded-xl shadow-md shadow-indigo-200 hover:bg-indigo-700 transition-all duration-300 hover:scale-[1.02] active:scale-95 flex items-center justify-center gap-2"
+                >
+                  <HeartCrack className="w-5 h-5" />
+                  Iniciar Contención Ahora
+                </button>
+              </div>
+            )}
+
+            {/* PANTALLA 2: RESPIRACIÓN (Ruptura de Patrón) */}
+            {step === 'breathing' && (
+              <div className="flex flex-col items-center text-center animate-fade-in">
+                <div className="relative w-32 h-32 mb-8 flex items-center justify-center">
+                  <div className="absolute inset-0 bg-indigo-100 rounded-full animate-pulse-slow opacity-50 scale-150"></div>
+                  <div className="absolute inset-0 bg-indigo-200 rounded-full animate-pulse-slow opacity-70 scale-125 animation-delay-200"></div>
+                  <div className="relative z-10 w-20 h-20 bg-indigo-600 rounded-full flex items-center justify-center text-white text-3xl font-bold shadow-lg">
+                    {breathingTime}
+                  </div>
+                </div>
+                <h2 className="text-xl font-bold text-slate-900 mb-2">Para y Respira.</h2>
+                <p className="text-slate-500">
+                  Suelta el celular. No hagas nada por {breathingTime} segundos. El impulso perderá fuerza.
+                </p>
+              </div>
+            )}
+
+            {/* PANTALLA 3: PROTOCOLO (Choque de Realidad Dinámico) */}
+            {step === 'protocol' && sessionQuestions.length > 0 && (
+              <div className="flex flex-col animate-slide-up w-full">
+                <div className="mb-6 flex items-center justify-between text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                  <span>Paso {currentQuestion + 1} de {sessionQuestions.length}</span>
+                  <div className="flex gap-1">
+                    {sessionQuestions.map((_, idx) => (
+                      <div key={idx} className={`h-1.5 rounded-full w-6 transition-colors duration-300 ${idx <= currentQuestion ? 'bg-indigo-600' : 'bg-slate-200'}`} />
+                    ))}
+                  </div>
+                </div>
+                
+                <h2 className="text-xl font-bold text-slate-900 mb-6 leading-tight">
+                  {sessionQuestions[currentQuestion].title}
+                </h2>
+
+                <div className="flex flex-col gap-3">
+                  {sessionQuestions[currentQuestion].options.map((option, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => handleAnswer(option.isCorrect)}
+                      className="text-left w-full p-4 rounded-xl border-2 border-slate-100 hover:border-indigo-200 hover:bg-indigo-50 transition-all duration-200 active:scale-[0.98] group flex gap-3 items-start"
+                    >
+                      <div className="mt-0.5 w-5 h-5 rounded-full border-2 border-slate-300 group-hover:border-indigo-400 flex-shrink-0 flex items-center justify-center">
+                        <div className="w-2.5 h-2.5 rounded-full bg-indigo-500 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                      </div>
+                      <span className="text-slate-700 font-medium leading-snug">{option.text}</span>
+                    </button>
+                  ))}
+                </div>
+
+                {showError && (
+                  <div className="mt-4 p-3 bg-rose-50 text-rose-600 rounded-lg text-sm font-medium flex items-center gap-2 animate-fade-in">
+                    <AlertTriangle className="w-4 h-4 flex-shrink-0" />
+                    Sé honesta contigo misma. Lee de nuevo.
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* PANTALLA 4: ÉXITO (Acción Redirigida) */}
+            {step === 'success' && (
+              <div className="flex flex-col items-center text-center animate-fade-in">
+                
+                {/* Cabecera de Diagnóstico */}
+                <div className={`w-20 h-20 rounded-full flex items-center justify-center mb-4 border-4 shadow-sm
+                  ${diagnosticLevel === 'verde' ? 'bg-emerald-50 border-emerald-100' : ''}
+                  ${diagnosticLevel === 'amarillo' ? 'bg-amber-50 border-amber-100' : ''}
+                  ${diagnosticLevel === 'rojo' ? 'bg-rose-50 border-rose-100' : ''}
+                `}>
+                  {diagnosticLevel === 'verde' && <Check className="w-10 h-10 text-emerald-500" />}
+                  {diagnosticLevel === 'amarillo' && <AlertCircle className="w-10 h-10 text-amber-500" />}
+                  {diagnosticLevel === 'rojo' && <AlertTriangle className="w-10 h-10 text-rose-500" />}
+                </div>
+                
+                <h2 className="text-2xl font-bold text-slate-900 mb-1">¡Lucidez Restaurada!</h2>
+                
+                <div className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider mb-6
+                  ${diagnosticLevel === 'verde' ? 'bg-emerald-100 text-emerald-700' : ''}
+                  ${diagnosticLevel === 'amarillo' ? 'bg-amber-100 text-amber-700' : ''}
+                  ${diagnosticLevel === 'rojo' ? 'bg-rose-100 text-rose-700' : ''}
+                `}>
+                  Riesgo de Recaída: {diagnosticLevel.toUpperCase()}
+                </div>
+
+                <p className="text-slate-500 mb-8 leading-relaxed text-sm">
+                  {diagnosticLevel === 'verde' && "¡Excelente! Tu mente está clara y racional. Has resistido fácilmente el impulso y tu lucidez está al mando."}
+                  {diagnosticLevel === 'amarillo' && "¡Cuidado! Hubo algo de duda y el impulso tambaleó tu razón. Sigue fortaleciendo tu mente para no ceder."}
+                  {diagnosticLevel === 'rojo' && "¡Atención máxima! Tu emoción luchó mucho contra la razón hoy. Tu estado de negación estaba alto. Aléjate de los desencadenantes inmediatamente."}
+                </p>
+                
+                <div className={`rounded-xl p-5 mb-6 w-full border text-left
+                  ${diagnosticLevel === 'verde' ? 'bg-emerald-50 border-emerald-100' : ''}
+                  ${diagnosticLevel === 'amarillo' ? 'bg-amber-50 border-amber-100' : ''}
+                  ${diagnosticLevel === 'rojo' ? 'bg-rose-50 border-rose-200' : ''}
+                `}>
+                  <p className={`text-xs font-bold uppercase tracking-wider mb-2
+                    ${diagnosticLevel === 'verde' ? 'text-emerald-700' : ''}
+                    ${diagnosticLevel === 'amarillo' ? 'text-amber-700' : ''}
+                    ${diagnosticLevel === 'rojo' ? 'text-rose-700' : ''}
+                  `}>Próximo Paso Inmediato:</p>
+                  <p className="text-slate-800 text-sm font-medium leading-relaxed">{sessionNextStep}</p>
+                </div>
+
+                <button 
+                  onClick={resetApp}
+                  className="w-full bg-slate-100 text-slate-700 font-semibold py-3 px-6 rounded-xl hover:bg-slate-200 transition-all duration-300 flex items-center justify-center gap-2"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                  Volver al Inicio
+                </button>
+              </div>
+            )}
+
+          </div>
+        </div>
+      );
+    }
+
+    const root = createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
